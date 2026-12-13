@@ -1,0 +1,276 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Jumper — revenue and fees</title>
+<meta name="description" content="Jumper (LI.FI powered) revenue, fee schedule and volume, built from DefiLlama data.">
+<style>
+:root {
+  --font-anthropic-sans: system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+  --font-anthropic-serif: Georgia, 'Times New Roman', serif;
+  --color-fg: #1f1e1d; --color-fg-muted: #6b6a66; --color-bg: #f7f6f2; --color-panel: #ffffff; --color-border-line: #e4e2db;
+  --color-ok: #2e7d4f; --color-warn: #b7791f; --color-bad: #c0392b;
+  --cds-font-size-caption: 12.5px; --cds-font-size-body: 14px; --cds-font-size-heading: 17px; --cds-font-size-title: 30px; --cds-font-weight-medium: 600;
+  --cds-gap-xs: 4px; --cds-gap-sm: 8px; --cds-gap-md: 14px; --cds-gap-lg: 20px; --cds-gap-xl: 28px;
+  --cds-pad-xs: 4px; --cds-pad-sm: 6px; --cds-pad-md: 10px; --cds-pad-lg: 18px; --cds-pad-xl: 24px; --cds-radius: 10px;
+  --cds-chart-muted: #b9b6ad; --cds-chart-grid: #ebe9e3; --cds-chart-axis: #c9c6bd; --cds-chart-reference: #8a877f;
+  --cds-surface-popover: #ffffff; --cds-border: #dedbd3; --cds-shadow-popover: 0 6px 24px rgba(0, 0, 0, 0.12); --cds-text-secondary: #6b6a66;
+  --series-0: #2f6fdb; --series-1: #e08a2e; --series-2: #2a9d8f; --series-3: #9b5de5;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --color-fg: #ecebe7; --color-fg-muted: #a3a19b; --color-bg: #1b1a18; --color-panel: #24231f; --color-border-line: #36342f;
+    --color-ok: #5cc28a; --color-bad: #ef6f61;
+    --cds-chart-muted: #6d6a63; --cds-chart-grid: #312f2b; --cds-chart-axis: #4a4741; --cds-chart-reference: #8f8c84;
+    --cds-surface-popover: #2b2a26; --cds-border: #3d3b35; --cds-shadow-popover: 0 6px 24px rgba(0, 0, 0, 0.5); --cds-text-secondary: #a3a19b;
+    --series-0: #6a9cf0; --series-1: #f0a050; --series-2: #4fc1b2; --series-3: #b98af0;
+  }
+}
+html { -webkit-text-size-adjust: 100%; }
+body { margin: 0; background: var(--color-bg); color: var(--color-fg); font-family: var(--font-anthropic-sans); font-size: var(--cds-font-size-body); line-height: 1.5; }
+#dash-root { max-width: 1180px; margin: 0 auto; padding: 32px 20px 48px; }
+.jr-live { color: var(--color-fg-muted); }
+.dash-skeleton { color: transparent !important; background: var(--color-border-line); border-radius: 6px; }
+a { color: inherit; }
+.jr { font-family: var(--font-anthropic-sans); color: var(--color-fg); display: flex; flex-direction: column; gap: var(--cds-gap-xl); }
+.jr-head { display: flex; flex-direction: column; gap: var(--cds-gap-sm); }
+.jr-title { font-family: var(--font-anthropic-serif); font-weight: 400; font-size: var(--cds-font-size-title); margin: 0; }
+.jr-lede { font-size: var(--cds-font-size-heading); line-height: 1.45; margin: 0; max-width: 60em; }
+.jr-meta, .jr-note { font-size: var(--cds-font-size-caption); color: var(--color-fg-muted); margin: 0; line-height: 1.5; }
+.jr-note b { color: var(--color-fg); font-weight: var(--cds-font-weight-medium); }
+.jr-kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: var(--cds-gap-md); }
+.jr-card { background: var(--color-panel); border: 1px solid var(--color-border-line); border-radius: var(--cds-radius); padding: var(--cds-pad-lg); min-width: 0; }
+.jr-kpi { display: flex; flex-direction: column; gap: var(--cds-gap-xs); }
+.jr-kpi-label { font-size: var(--cds-font-size-caption); color: var(--color-fg-muted); }
+.jr-kpi-value { font-family: var(--font-anthropic-serif); font-weight: 400; font-size: var(--cds-font-size-title); font-variant-numeric: tabular-nums; line-height: 1.15; min-height: 1.15em; }
+.jr-kpi-sub { font-size: var(--cds-font-size-caption); color: var(--color-fg-muted); line-height: 1.45; }
+.jr-good { color: var(--color-ok); }
+.jr-bad { color: var(--color-bad); }
+.jr-section { display: flex; flex-direction: column; gap: var(--cds-gap-sm); }
+.jr-h2 { font-size: var(--cds-font-size-heading); font-weight: var(--cds-font-weight-medium); margin: 0; }
+.jr-legend { display: flex; flex-wrap: wrap; gap: var(--cds-gap-xs) var(--cds-gap-md); font-size: var(--cds-font-size-caption); color: var(--color-fg-muted); margin: 0; padding: 0; list-style: none; }
+.jr-legend li { display: inline-flex; align-items: center; gap: 6px; }
+.jr-sw { width: 10px; height: 10px; border-radius: 2px; display: inline-block; background: var(--cds-chart-muted); }
+.jr-sw-band { background: repeating-linear-gradient(45deg, var(--cds-chart-grid), var(--cds-chart-grid) 2px, transparent 2px, transparent 5px); border: 1px solid var(--cds-chart-axis); }
+.jr-sw-line { height: 2px; width: 14px; border-radius: 0; }
+.jr-chart { position: relative; width: 100%; min-height: 260px; }
+.jr-chart-sm { min-height: 180px; }
+.jr-chart svg { display: block; width: 100%; overflow: visible; }
+.jr-chart .tick text, .jr-chart .jr-axis-label { fill: var(--cds-text-secondary); font-size: var(--cds-font-size-caption); font-family: var(--font-anthropic-sans); }
+.jr-chart .tick line { stroke: var(--cds-chart-grid); }
+.jr-chart .domain { stroke: var(--cds-chart-axis); }
+.jr-tip { position: absolute; pointer-events: none; background: var(--cds-surface-popover); border: 1px solid var(--cds-border); box-shadow: var(--cds-shadow-popover); border-radius: var(--cds-radius); padding: var(--cds-pad-sm) var(--cds-pad-md); font-size: var(--cds-font-size-caption); line-height: 1.5; white-space: nowrap; z-index: 2; font-variant-numeric: tabular-nums; }
+.jr-tip .jr-tip-h { font-weight: var(--cds-font-weight-medium); margin-bottom: 2px; }
+.jr-tip .jr-tip-r { display: flex; justify-content: space-between; gap: var(--cds-gap-md); color: var(--cds-text-secondary); }
+.jr-tip .jr-tip-r b { color: var(--color-fg); font-weight: var(--cds-font-weight-medium); }
+.jr-grid2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: var(--cds-gap-md); }
+.jr-tablewrap { overflow-x: auto; }
+.jr-table { width: 100%; border-collapse: collapse; font-size: var(--cds-font-size-caption); font-variant-numeric: tabular-nums; }
+.jr-table th { text-align: right; font-weight: var(--cds-font-weight-medium); color: var(--color-fg-muted); padding: 6px 8px; border-bottom: 1px solid var(--color-border-line); white-space: nowrap; }
+.jr-table td { text-align: right; padding: 6px 8px; border-bottom: 1px solid var(--color-border-line); white-space: nowrap; }
+.jr-table th:first-child, .jr-table td:first-child { text-align: left; }
+.jr-table td.jr-wrap, .jr-table th.jr-wrap { white-space: normal; text-align: left; min-width: 12em; }
+.jr-table tr.jr-total td { font-weight: var(--cds-font-weight-medium); }
+.jr-table tr.jr-partial td { color: var(--color-fg-muted); }
+.jr-table a { color: inherit; }
+.jr-details summary { cursor: pointer; font-weight: var(--cds-font-weight-medium); }
+.jr-details ul { margin: var(--cds-gap-sm) 0 0; padding-left: 1.2em; font-size: var(--cds-font-size-caption); line-height: 1.55; color: var(--color-fg-muted); }
+.jr-details li { margin-bottom: 6px; }
+.jr-details code { font-size: 0.95em; }
+.jr-src { font-size: var(--cds-font-size-caption); color: var(--color-fg-muted); margin: 0; }
+.jr-src a, .jr-note a, .jr-sources a { color: inherit; }
+.jr-sources ul { margin: 0; padding-left: 1.2em; font-size: var(--cds-font-size-caption); line-height: 1.6; color: var(--color-fg-muted); }
+.jr-sources li { margin-bottom: 6px; }
+@media print { .jr-tip { display: none; } }
+</style>
+</head>
+<body>
+<div id="dash-root">
+<div class='jr' data-read lang='en'>
+
+<header class='jr-head' id='top'>
+  <h1 class='jr-title'>Jumper — revenue and fees</h1>
+  <p class='jr-lede' id='lede'>Over the last 30 days Jumper earned <b data-draw='rev30' data-source='kpi' data-field='rev_30d' data-row='0'>—</b>, <span data-draw='chg30' data-source='kpi' data-field='chg_30d' data-row='0'>—</span> vs the previous 30 days. The biggest earner is <b data-draw='leader' data-source='kpi' data-field='leader_name' data-row='0'>—</b> (<span data-draw='leaderShare' data-source='kpi' data-field='leader_share' data-row='0'>—</span> of revenue), and the annualized run rate is <b data-draw='runRate' data-source='kpi' data-field='run_rate' data-row='0'>—</b>.</p>
+  <p class='jr-meta'>DefiLlama data through <span data-draw='lastDate' data-source='kpi' data-field='last_date' data-row='0'>—</span> (last full UTC day). Jumper keeps its whole platform fee, so fees equal revenue here. Every source is listed at the <a href='#sources'>bottom of the page</a>.</p>
+  <p class='jr-meta jr-live' id='live-status' data-draw='liveStatus' aria-live='polite'>Loading data from DefiLlama…</p>
+</header>
+
+<section class='jr-kpis' id='kpis' aria-label='Key figures'>
+  <div class='jr-card jr-kpi' id='kpi-30d' data-embeddable>
+    <div class='jr-kpi-label'>Revenue, last 30 days</div>
+    <div class='jr-kpi-value dash-skeleton' data-draw='rev30' data-source='kpi' data-field='rev_30d' data-row='0'>—</div>
+    <div class='jr-kpi-sub'><span data-draw='chg30' data-source='kpi' data-field='chg_30d' data-row='0'>—</span> vs the previous 30 days (<span data-draw='revPrev30' data-source='kpi' data-field='rev_prev_30d' data-row='0'>—</span>). The previous period is also undercounted because of the Nov 4–13 data gap, so the real drop is larger.</div>
+  </div>
+  <div class='jr-card jr-kpi' id='kpi-7d' data-embeddable>
+    <div class='jr-kpi-label'>Revenue, last 7 days</div>
+    <div class='jr-kpi-value dash-skeleton' data-draw='rev7' data-source='kpi' data-field='rev_7d' data-row='0'>—</div>
+    <div class='jr-kpi-sub'><span data-draw='chg7' data-source='kpi' data-field='chg_7d' data-row='0'>—</span> vs the previous 7 days (<span data-draw='revPrev7' data-source='kpi' data-field='rev_prev_7d' data-row='0'>—</span>)</div>
+  </div>
+  <div class='jr-card jr-kpi' id='kpi-total' data-embeddable>
+    <div class='jr-kpi-label'>Total since fees started</div>
+    <div class='jr-kpi-value dash-skeleton' data-draw='revTotal' data-source='kpi' data-field='rev_total' data-row='0'>—</div>
+    <div class='jr-kpi-sub'>from <span data-draw='firstDate' data-source='kpi' data-field='first_date' data-row='0'>—</span> to <span data-draw='lastDate' data-source='kpi' data-field='last_date' data-row='0'>—</span></div>
+  </div>
+  <div class='jr-card jr-kpi' id='kpi-runrate' data-embeddable>
+    <div class='jr-kpi-label'>Annualized run rate (30 days × 365/30)</div>
+    <div class='jr-kpi-value dash-skeleton' data-draw='runRate' data-source='kpi' data-field='run_rate' data-row='0'>—</div>
+    <div class='jr-kpi-sub'>The FDV at the JUMP sale (<span data-draw='fdv' data-source='facts' data-field='value' data-where='key=jump_sale_fdv'>—</span>) is <span data-draw='fdvMultiple' data-source='kpi' data-field='fdv_multiple' data-row='0'>—</span> the run rate</div>
+  </div>
+  <div class='jr-card jr-kpi' id='kpi-take' data-embeddable>
+    <div class='jr-kpi-label'>Effective fee rate, last 30 days</div>
+    <div class='jr-kpi-value'><span data-draw='swapBps' data-source='kpi' data-field='swap_bps_30d' data-row='0'>—</span> <span class='jr-kpi-label'>swaps</span></div>
+    <div class='jr-kpi-sub'><b data-draw='bridgeBps' data-source='kpi' data-field='bridge_bps_30d' data-row='0'>—</b> on bridges, against a 0 / 2 / 5 bps schedule. Fees ÷ volume, both from DefiLlama.</div>
+  </div>
+</section>
+
+<section class='jr-section jr-card' id='weekly' data-embeddable>
+  <h2 class='jr-h2'>Weekly revenue by product</h2>
+  <ul class='jr-legend' data-source='weekly'>
+    <li><span class='jr-sw' data-color='0'></span>Swaps</li>
+    <li><span class='jr-sw' data-color='1'></span>Bridges</li>
+    <li><span class='jr-sw' data-color='2'></span>Perps: Hyperliquid</li>
+    <li><span class='jr-sw' data-color='3'></span>Perps: Lighter</li>
+    <li><span class='jr-sw jr-sw-band'></span>DefiLlama data gap</li>
+  </ul>
+  <div class='jr-chart' data-draw='weeklyChart' data-source='weekly gap' data-fetchpriority='high'></div>
+  <p class='jr-note'>Weeks start on Monday; the last week is partial. From Nov 4 to Nov 13 DefiLlama missed most swap and bridge fees: LI.FI moved to a new FeeForwarder contract on Nov 4, and the adapter started reading it only on Nov 14. At the effective fee rate of the two surrounding weeks, about <b data-draw='gapMissing' data-source='gap' data-field='missing' data-where='product=Total'>—</b> is missing there. That is an estimate: it is not drawn on the chart and not added to any total. Hyperliquid builder-code fees have been close to zero in the data since Nov 18; no public explanation has been given.</p>
+  <p class='jr-src'>Source: DefiLlama fees API for <a href='https://api.llama.fi/summary/fees/jumper-dex-aggregator?dataType=dailyFees'>Jumper DEX Aggregator</a>, <a href='https://api.llama.fi/summary/fees/jumper-bridge-aggregator?dataType=dailyFees'>Jumper Bridge Aggregator</a> and <a href='https://api.llama.fi/summary/fees/jumper-perps?dataType=dailyFees'>Jumper Perps</a>; gap dates from <a href='https://github.com/DefiLlama/dimension-adapters/pull/10989'>DefiLlama PR #10989</a>.</p>
+</section>
+
+<section class='jr-section jr-card' id='monthly' data-embeddable>
+  <h2 class='jr-h2'>Monthly revenue</h2>
+  <div class='jr-tablewrap'>
+    <table class='jr-table' data-source='monthly' data-row-key='month'>
+      <thead><tr><th data-field='month'>Month</th><th data-field='swaps'>Swaps</th><th data-field='bridges'>Bridges</th><th data-field='perps_hyperliquid'>Perps HL</th><th data-field='perps_lighter'>Perps Lighter</th><th data-field='total'>Total</th></tr></thead>
+      <tbody data-draw='monthlyTable'></tbody>
+    </table>
+  </div>
+  <p class='jr-note'>The current month is partial and shown in grey. DefiLlama also counts Jumper Advanced fees (from Aug 7) and Jumper RWA fees (from Aug 24) under Swaps.</p>
+  <p class='jr-src'>Source: DefiLlama fees API (same three listings as above), summed by calendar month.</p>
+</section>
+
+<div class='jr-grid2'>
+  <section class='jr-section jr-card' id='take-rate' data-embeddable>
+    <h2 class='jr-h2'>Effective fee rate, bps</h2>
+    <ul class='jr-legend' data-source='weekly'>
+      <li><span class='jr-sw jr-sw-line' data-color='0'></span>Swaps</li>
+      <li><span class='jr-sw jr-sw-line' data-color='1'></span>Bridges</li>
+    </ul>
+    <div class='jr-chart' data-draw='takeChart' data-source='weekly fee_schedule'></div>
+    <p class='jr-note'>Jumper fees ÷ volume per week, from the first full week after fees took full effect. Dashed lines are the 2 and 5 bps tiers of the schedule. The average sits below 2 bps, most likely because much of the volume is stablecoins (0 bps). Weeks inside the data gap are skipped.</p>
+    <p class='jr-src'>Source: DefiLlama fees API and volume API (<a href='https://api.llama.fi/summary/aggregators/jumper-(li.fi-powered)?dataType=dailyVolume'>swaps</a>, <a href='https://api.llama.fi/summary/bridge-aggregators/jumper-(li.fi-powered)?dataType=dailyBridgeVolume'>bridges</a>); tiers from <a href='https://docs.jumper.xyz/jumper-fees'>Jumper docs</a>.</p>
+  </section>
+
+  <section class='jr-section jr-card' id='chains' data-embeddable>
+    <h2 class='jr-h2'>Revenue by chain, last 30 days</h2>
+    <ul class='jr-legend' data-source='chains_top'>
+      <li><span class='jr-sw' data-color='0'></span>Swaps</li>
+      <li><span class='jr-sw' data-color='1'></span>Bridges</li>
+      <li><span class='jr-sw' data-color='2'></span>Perps</li>
+    </ul>
+    <div class='jr-chart' data-draw='chainsChart' data-source='chains_top'></div>
+    <p class='jr-note'>The 10 chains with the most revenue; the rest are summed as Other. A bridge counts toward the chain it was sent from.</p>
+    <p class='jr-src'>Source: per-chain breakdown in the DefiLlama fees API.</p>
+  </section>
+</div>
+
+<section class='jr-section jr-card' id='volume' data-embeddable>
+  <h2 class='jr-h2'>Did the fees hurt volume?</h2>
+  <p class='jr-note'>Average daily bridge volume: <b data-draw='brBefore' data-source='impact' data-field='before_avg' data-where='product=Bridges'>—</b> over the 60 days before <span data-draw='effDate' data-source='facts' data-field='value' data-where='key=main_fee_effective'>—</span> and <b data-draw='brAfter' data-source='impact' data-field='after_avg' data-where='product=Bridges'>—</b> since (<span data-draw='brChg' data-source='impact' data-field='change' data-where='product=Bridges'>—</span>). Swaps: <b data-draw='dxBefore' data-source='impact' data-field='before_avg' data-where='product=Swaps'>—</b> and <b data-draw='dxAfter' data-source='impact' data-field='after_avg' data-where='product=Swaps'>—</b> (<span data-draw='dxChg' data-source='impact' data-field='change' data-where='product=Swaps'>—</span>).</p>
+  <ul class='jr-legend' data-source='vol_weekly'>
+    <li><span class='jr-sw' data-color='1'></span>Bridge volume</li>
+    <li><span class='jr-sw' data-color='0'></span>Swap volume</li>
+  </ul>
+  <div class='jr-chart' data-draw='volChart' data-source='vol_weekly facts'></div>
+  <h3 class='jr-kpi-label' id='share-title'>Jumper share of bridge-aggregator volume (DefiLlama data)</h3>
+  <div class='jr-chart jr-chart-sm' data-draw='shareChart' data-source='vol_weekly facts'></div>
+  <p class='jr-note'>The vertical line marks the day main-app fees took full effect. The window before it includes the September volume spike, and volume also follows the wider market, so this does not isolate the effect of the fees. The share of Jumper started falling in August, before the fees, mainly because the whole category grew in DefiLlama data as new aggregators were listed. Jumper volume excludes Jumper Advanced and RWA.</p>
+  <p class='jr-src'>Source: DefiLlama volume API for <a href='https://api.llama.fi/summary/bridge-aggregators/jumper-(li.fi-powered)?dataType=dailyBridgeVolume'>Jumper bridges</a> and <a href='https://api.llama.fi/summary/aggregators/jumper-(li.fi-powered)?dataType=dailyVolume'>Jumper swaps</a>; category totals from <a href='https://api.llama.fi/overview/bridge-aggregators'>bridge aggregators</a> and <a href='https://api.llama.fi/overview/aggregators'>DEX aggregators</a>.</p>
+</section>
+
+<section class='jr-section jr-card' id='volume-history' data-embeddable>
+  <h2 class='jr-h2'>Monthly volume since 2023</h2>
+  <ul class='jr-legend' data-source='volume_monthly'>
+    <li><span class='jr-sw' data-color='1'></span>Bridges</li>
+    <li><span class='jr-sw' data-color='0'></span>Swaps</li>
+  </ul>
+  <div class='jr-chart' data-draw='monthVolChart' data-source='volume_monthly'></div>
+  <p class='jr-note'>The last month is partial and drawn lighter.</p>
+  <p class='jr-src'>Source: DefiLlama volume API (same two listings as above).</p>
+</section>
+
+<section class='jr-section jr-card' id='chains-table' data-embeddable>
+  <h2 class='jr-h2'>Chains in detail</h2>
+  <div class='jr-tablewrap'>
+    <table class='jr-table' data-source='revenue_by_chain' data-row-key='chain'>
+      <thead><tr><th data-field='chain'>Chain</th><th data-field='swaps_30d'>Swaps, 30d</th><th data-field='bridges_30d'>Bridges, 30d</th><th data-field='perps_30d'>Perps, 30d</th><th data-field='total_30d'>Total, 30d</th><th data-field='total_since_fees'>Since fees started</th></tr></thead>
+      <tbody data-draw='chainsTable'></tbody>
+    </table>
+  </div>
+  <p class='jr-note'>Top 15 chains by 30-day revenue. The full list is in <a href='data/revenue_by_chain.json'>data/revenue_by_chain.json</a>.</p>
+</section>
+
+<section class='jr-section jr-card' id='fees' data-embeddable>
+  <h2 class='jr-h2'>Jumper fee schedule</h2>
+  <div class='jr-tablewrap'>
+    <table class='jr-table' data-source='fee_schedule' data-row-key='product,category'>
+      <thead><tr><th data-field='product'>Product</th><th data-field='category' class='jr-wrap'>Category</th><th data-field='fee_bps'>Fee, bps</th><th data-field='in_docs_since'>In docs since</th><th data-field='onchain_since'>First payouts</th><th data-field='note' class='jr-wrap'>Note</th></tr></thead>
+      <tbody data-draw='feeTable'></tbody>
+    </table>
+  </div>
+  <p class='jr-note'>A major is a large-cap asset such as ETH or BTC; the docs do not publish the exact list.</p>
+  <p class='jr-src'>Source: <a href='https://docs.jumper.xyz/jumper-fees'>docs.jumper.xyz/jumper-fees</a> and its <a href='https://github.com/lifinance/jumper-docs/commits/main/jumper-fees.mdx'>edit history</a>; first payouts from the <a href='https://github.com/DefiLlama/dimension-adapters/blob/master/fees/lifi/feeSources.ts'>DefiLlama adapter code</a> and <a href='https://github.com/DefiLlama/dimension-adapters/pull/9833'>PR #9833</a>.</p>
+</section>
+
+<section class='jr-section jr-card' id='timeline' data-embeddable>
+  <h2 class='jr-h2'>Timeline</h2>
+  <div class='jr-tablewrap'>
+    <table class='jr-table' data-source='events' data-row-key='date'>
+      <thead><tr><th data-field='date'>Date</th><th data-field='event' class='jr-wrap'>Event</th><th data-field='source'>Source</th></tr></thead>
+      <tbody data-draw='eventsTable'></tbody>
+    </table>
+  </div>
+</section>
+
+<section class='jr-section jr-card' id='token' data-embeddable>
+  <h2 class='jr-h2'>What JUMP holders get from this</h2>
+  <p class='jr-note'>Under the JUMP MiCA white paper, the token gives no rights to revenue, profit, dividends or assets of the issuer (Ultima Liquiditas JE Ltd.). Buybacks are described only as a discretionary treasury policy with no guarantees. Locked JUMP unlocks membership tiers: fee discounts, Earn boosts, multipliers and gas rebates. Supply: <b data-draw='supply' data-source='facts' data-field='value' data-where='key=jump_total_supply'>—</b> JUMP; <b data-draw='sold' data-source='facts' data-field='value' data-where='key=jump_sale_tokens'>—</b> sold on Legion at <b data-draw='price' data-source='facts' data-field='value' data-where='key=jump_sale_price'>—</b>; the issuer retains <b data-draw='retained' data-source='facts' data-field='value' data-where='key=jump_issuer_retained'>—</b>.</p>
+  <p class='jr-src'>Source: <a href='https://github.com/lifinance/jumper-docs/blob/main/jump-crypto-asset-white-paper.mdx'>JUMP crypto-asset white paper (MiCA)</a>.</p>
+</section>
+
+<section class='jr-section jr-card jr-sources' id='sources' data-embeddable>
+  <h2 class='jr-h2'>Sources</h2>
+  <ul>
+    <li><b>Revenue, volume and the chain split</b> — DefiLlama free API: fees for <a href='https://api.llama.fi/summary/fees/jumper-dex-aggregator?dataType=dailyFees'>Jumper DEX Aggregator</a> (swaps), <a href='https://api.llama.fi/summary/fees/jumper-bridge-aggregator?dataType=dailyFees'>Jumper Bridge Aggregator</a> (bridges) and <a href='https://api.llama.fi/summary/fees/jumper-perps?dataType=dailyFees'>Jumper Perps</a>; volume for <a href='https://api.llama.fi/summary/aggregators/jumper-(li.fi-powered)?dataType=dailyVolume'>swaps</a> and <a href='https://api.llama.fi/summary/bridge-aggregators/jumper-(li.fi-powered)?dataType=dailyBridgeVolume'>bridges</a>; category totals for <a href='https://api.llama.fi/overview/aggregators'>DEX aggregators</a> and <a href='https://api.llama.fi/overview/bridge-aggregators'>bridge aggregators</a>. Protocol page: <a href='https://defillama.com/protocol/jumper-(li.fi-powered)'>DefiLlama · Jumper (LI.FI powered)</a>.</li>
+    <li><b>How DefiLlama counts Jumper fees</b> — adapter code: <a href='https://github.com/DefiLlama/dimension-adapters/blob/master/fees/jumper-exchange/index.ts'>fees/jumper-exchange</a>, <a href='https://github.com/DefiLlama/dimension-adapters/blob/master/fees/lifi/feeSources.ts'>fees/lifi/feeSources.ts</a>, <a href='https://github.com/DefiLlama/dimension-adapters/blob/master/dexs/jumper-perps/index.ts'>dexs/jumper-perps</a>; fee start dates in <a href='https://github.com/DefiLlama/dimension-adapters/pull/9833'>PR #9833</a>; the FeeForwarder v2.1.0 fix in <a href='https://github.com/DefiLlama/dimension-adapters/pull/10989'>PR #10989</a>.</li>
+    <li><b>Fee schedule</b> — <a href='https://docs.jumper.xyz/jumper-fees'>docs.jumper.xyz/jumper-fees</a> and the page history in <a href='https://github.com/lifinance/jumper-docs/commits/main/jumper-fees.mdx'>lifinance/jumper-docs</a>.</li>
+    <li><b>JUMP token</b> — <a href='https://github.com/lifinance/jumper-docs/blob/main/jump-crypto-asset-white-paper.mdx'>JUMP crypto-asset white paper (MiCA)</a>.</li>
+    <li><b>Timeline</b> — the sources above, plus <a href='https://x.com/jumperapp/status/2131376799443820893'>Jumper on X (JUMP allocation)</a> and <a href='https://blog.mexc.com/crypto-knowledge/jumper-airdrop-xperps-points-xp-linking-guide/'>MEXC blog (Jumper Perps and xPerps)</a>.</li>
+  </ul>
+  <p class='jr-note'>Revenue and volume load live from the DefiLlama endpoints above when the page opens and every 15 minutes; the numbers shown run through <span data-draw='lastDate' data-source='kpi' data-field='last_date' data-row='0'>—</span>. If DefiLlama cannot be reached, the page falls back to the snapshot in <code>data/</code>, built by the code in <code>scripts/</code>. The fee schedule, timeline and token facts always come from <code>data/</code>.</p>
+</section>
+
+<details class='jr-details jr-card' id='method'>
+  <summary>Methodology and caveats</summary>
+  <ul>
+    <li>Revenue comes from three DefiLlama adapters: <code>fees/jumper-exchange</code> (swaps), <code>fees/jumper-exchange-bridge</code> (bridges) and <code>dexs/jumper-perps</code> (perps). Only transactions tagged with a Jumper integrator count (<code>jumper.exchange</code>, <code>jumper.exchange.gas</code>, <code>jumperadvanced</code>, <code>jumperrwa</code>).</li>
+    <li>On EVM chains the Jumper fee arrives as a single payment to a LI.FI wallet (<code>0xc06e…e264b</code>) through the FeeForwarder contracts. DefiLlama counts all of it as Jumper revenue, with no LI.FI share. How the two companies settle it afterwards is not public.</li>
+    <li>Perps: the Jumper builder code on Hyperliquid (<code>0x50d9…be56</code>) and partner accounts on Lighter and Lighter on Robinhood Chain, at 5 bps. DefiLlama does not track Ondo perps (2.5 bps). Perps volume is not available in the free DefiLlama API.</li>
+    <li>Swap and bridge volume counts the integrators <code>jumper.exchange</code>, <code>transferto.xyz</code>, <code>jumper.exchange.gas</code> and <code>lifi-gasless-jumper</code>. Advanced and RWA are not in the volume, but their fees are in Swaps, so the swap fee rate is slightly overstated.</li>
+    <li>Nov 4–13 gap: see the estimate under the weekly chart. DefiLlama has revised the Jumper history several times (October–December 2026), so past numbers may still change.</li>
+    <li>Market share is Jumper volume ÷ the DefiLlama category total. Jumper is excluded from that total as a double-counted listing, but its volume is already inside LI.FI.</li>
+    <li>The current UTC day is partial, so it stays out of every total and appears only as “today so far” under the title. DefiLlama caches its answers for 10–30 minutes and recomputes Jumper numbers less often than that, so many 15-minute checks return the same figures.</li>
+  </ul>
+</details>
+
+</div>
+</div>
+<script src="https://cdn.jsdelivr.net/npm/d3@7.9.0/dist/d3.min.js"></script>
+<script src="js/live-data.js"></script>
+<script src="js/dash-shim.js"></script>
+<script src="js/jr-helpers.js"></script>
+<script src="js/jr-calcs.js"></script>
+<script src="js/jr-draw.js"></script>
+</body>
+</html>
